@@ -68,16 +68,12 @@ func (s *Service) Register(req RegisterRequest) (*AuthResponse, error) {
 		return nil, err
 	}
 
-	role := strings.ToLower(strings.TrimSpace(req.Role))
-	if role != database.RoleAdmin {
-		role = database.RoleMember
-	}
-
+	// Role selalu member; tidak pernah diambil dari input klien.
 	user := database.User{
 		Username: username,
 		Email:    email,
 		Password: string(hashed),
-		Role:     role,
+		Role:     database.RoleMember,
 	}
 
 	if err := s.repo.Create(&user); err != nil {

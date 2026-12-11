@@ -3,6 +3,7 @@ package auth
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -13,6 +14,7 @@ import (
 	"github.com/Rafaelhtp/blog-api-go-gin/internal/middleware"
 
 	"github.com/gin-gonic/gin"
+	"github.com/golang-jwt/jwt/v5"
 	"gorm.io/gorm"
 )
 
@@ -96,41 +98,6 @@ func TestAuth_FullLifecycle(t *testing.T) {
 	}
 	if _, hasPass := regResp.Data.User["password"]; hasPass {
 		t.Fatalf("user must not expose password")
-	}
-
-	// 2a. Register with role admin and unknown role fallback
-	wAdminReg := doJSONRequest(r, http.MethodPost, "/api/auth/register", RegisterRequest{
-		Username: "admin_reg",
-		Email:    "admin_reg@delcom.org",
-		Password: "password123",
-		Role:     "admin",
-	}, "")
-	if wAdminReg.Code != http.StatusCreated {
-		t.Fatalf("expected 201 on admin register, got %d: %s", wAdminReg.Code, wAdminReg.Body.String())
-	}
-	var adminRegResp struct {
-		Data AuthResponse `json:"data"`
-	}
-	_ = json.Unmarshal(wAdminReg.Body.Bytes(), &adminRegResp)
-	if adminRegResp.Data.User.Role != database.RoleAdmin {
-		t.Fatalf("expected role admin, got %q", adminRegResp.Data.User.Role)
-	}
-
-	wUnknownRoleReg := doJSONRequest(r, http.MethodPost, "/api/auth/register", RegisterRequest{
-		Username: "super_reg",
-		Email:    "super_reg@delcom.org",
-		Password: "password123",
-		Role:     "super",
-	}, "")
-	if wUnknownRoleReg.Code != http.StatusCreated {
-		t.Fatalf("expected 201 on unknown role register, got %d: %s", wUnknownRoleReg.Code, wUnknownRoleReg.Body.String())
-	}
-	var unknownRoleResp struct {
-		Data AuthResponse `json:"data"`
-	}
-	_ = json.Unmarshal(wUnknownRoleReg.Body.Bytes(), &unknownRoleResp)
-	if unknownRoleResp.Data.User.Role != database.RoleMember {
-		t.Fatalf("expected role member fallback, got %q", unknownRoleResp.Data.User.Role)
 	}
 
 	// 2b. Register validation: username kosong, email kosong/invalid, password pendek
@@ -273,6 +240,53 @@ func TestAuth_FullLifecycle(t *testing.T) {
 	wLogout := doJSONRequest(r, http.MethodPost, "/api/auth/logout", nil, token)
 	if wLogout.Code != http.StatusOK {
 		t.Fatalf("expected 200 on logout, got %d", wLogout.Code)
+	}
+}
+
+// TestAuth_RegisterCannotEscalateRole memastikan klien tidak bisa menjadi admin
+// lewat endpoint registrasi publik, apa pun nilai "role" yang dikirim.
+func TestAuth_RegisterCannotEscalateRole(t *testing.T) {
+	r, db, _, secret := setupAuthTest(t)
+
+	for i, role := range []string{"admin", "ADMIN", " Admin ", "super"} {
+		username := fmt.Sprintf("escalate%d", i)
+		payload := fmt.Sprintf(`{"username":%q,"email":"%s@delcom.org","password":"password123","role":%q}`, username, username, role)
+
+		w := doJSONRequest(r, http.MethodPost, "/api/auth/register", payload, "")
+		if w.Code != http.StatusCreated {
+			t.Fatalf("role %q: expected 201, got %d: %s", role, w.Code, w.Body.String())
+		}
+
+		// 1. Respons API
+		var resp struct {
+			Data AuthResponse `json:"data"`
+		}
+		if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+			t.Fatalf("role %q: invalid response: %v", role, err)
+		}
+		if resp.Data.User.Role != database.RoleMember {
+			t.Fatalf("role %q: response role must be member, got %q", role, resp.Data.User.Role)
+		}
+
+		// 2. Data yang tersimpan di database
+		var stored database.User
+		if err := db.Where("username = ?", username).First(&stored).Error; err != nil {
+			t.Fatalf("role %q: user not stored: %v", role, err)
+		}
+		if stored.Role != database.RoleMember {
+			t.Fatalf("role %q: stored role must be member, got %q", role, stored.Role)
+		}
+
+		// 3. Klaim role di dalam JWT
+		claims := &middleware.Claims{}
+		if _, err := jwt.ParseWithClaims(resp.Data.Token, claims, func(*jwt.Token) (any, error) {
+			return []byte(secret), nil
+		}); err != nil {
+			t.Fatalf("role %q: invalid token: %v", role, err)
+		}
+		if claims.Role != database.RoleMember {
+			t.Fatalf("role %q: token role must be member, got %q", role, claims.Role)
+		}
 	}
 }
 

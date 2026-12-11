@@ -5,7 +5,7 @@
 REST API blog/post yang dibangun dengan Go dan Gin. Fitur utama:
 
 - **Autentikasi JWT**: register, login, logout, serta lihat & ubah profil.
-- **Manajemen peran**: dua role, `member` (default) dan `admin`. Endpoint admin dilindungi middleware `RequireRole("admin")`.
+- **Manajemen peran**: dua role, `member` dan `admin`. Registrasi publik selalu menghasilkan akun `member`; akun `admin` hanya dibuat oleh seeder database. Endpoint admin dilindungi middleware `RequireRole("admin")`.
 - **Manajemen artikel**: CRUD artikel milik user, *publish/unpublish* (toggle), dan statistik artikel.
 - **Endpoint publik**: daftar & detail artikel yang sudah terbit (pencarian `q` dan filter `category`), serta daftar kategori.
 - **AI generate**: pembuatan draf artikel otomatis lewat endpoint kompatibel OpenAI, dengan opsi menambahkan konteks dari *web search*.
@@ -53,7 +53,7 @@ Semua endpoint berada di bawah prefix **`/api`**. Endpoint dengan keterangan **J
 
 | Method | Endpoint | Auth / Role | Deskripsi |
 |---|---|---|---|
-| POST | `/api/auth/register` | Publik | Registrasi user baru (`username`, `email`, `password`, opsional `role`) |
+| POST | `/api/auth/register` | Publik | Registrasi user baru (`username`, `email`, `password`). Akun yang dibuat selalu ber-role `member` |
 | POST | `/api/auth/login` | Publik | Login, mengembalikan token JWT dan data user |
 | POST | `/api/auth/logout` | JWT | Logout |
 | GET | `/api/auth/profile` | JWT | Mengambil profil user yang sedang login |
@@ -112,15 +112,17 @@ Seluruh API juga dilindungi rate limiter (default 1000 request/menit per client)
 
 ### Environment Variables
 
-Salin `.env.example` menjadi `.env`, lalu sesuaikan nilainya. Semua variabel bersifat opsional; jika kosong, nilai default di bawah digunakan (lihat `internal/config/config.go`).
+Salin `.env.example` menjadi `.env`, lalu sesuaikan nilainya. Di luar production semua variabel bersifat opsional; jika kosong, nilai default di bawah digunakan (lihat `internal/config/config.go`).
+
+> **Production:** saat `APP_ENV=production` (tidak peka huruf besar/kecil), `APP_KEY` dan `ADMIN_PASSWORD` **wajib** diisi. Server menolak berjalan (keluar dengan pesan `konfigurasi production tidak aman`) jika salah satunya kosong atau masih bernilai default (`default_secret_key` / `admin`).
 
 | Variabel | Default | Deskripsi |
 |---|---|---|
 | `APP_ENV` | `development` | Environment aplikasi |
 | `APP_PORT` | `8081` | Port HTTP server |
-| `APP_KEY` | `default_secret_key` | Secret untuk menandatangani JWT. **Wajib diganti di production** |
+| `APP_KEY` | `default_secret_key` | Secret untuk menandatangani JWT. **Wajib diisi nilai non-default di production** |
 | `ADMIN_USERNAME` | `admin` | Username akun admin yang dibuat seeder saat startup |
-| `ADMIN_PASSWORD` | `admin` | Password akun admin hasil seeder. **Wajib diganti** |
+| `ADMIN_PASSWORD` | `admin` | Password akun admin hasil seeder. **Wajib diisi nilai non-default di production** |
 | `DB_CONNECTION` | `pgsql` | Driver database: `pgsql` atau `sqlite` |
 | `DB_HOST` | `127.0.0.1` | Host PostgreSQL |
 | `DB_PORT` | `5432` | Port PostgreSQL |
@@ -166,22 +168,22 @@ Test menggunakan SQLite in-memory, sehingga **tidak membutuhkan PostgreSQL**.
 go test ./... -cover
 ```
 
-Hasil aktual (Go 1.27.4): **29 test function lulus, 0 gagal**, di 9 package.
+Hasil aktual (Go 1.27.4): **33 test function lulus, 0 gagal**, di 9 package.
 
 | Package | Test | Coverage |
 |---|---:|---:|
 | `docs` | 3 | 100.0% |
-| `internal/config` | 2 | 100.0% |
+| `internal/config` | 5 | 100.0% |
 | `internal/database` | 5 | 100.0% |
 | `internal/features/ai` | 4 | 100.0% |
-| `internal/features/auth` | 2 | 100.0% |
+| `internal/features/auth` | 3 | 100.0% |
 | `internal/features/post` | 3 | 100.0% |
 | `internal/middleware` | 4 | 100.0% |
 | `internal/response` | 3 | 100.0% |
 | `internal/server` | 3 | 100.0% |
-| **Total** (termasuk `main.go`) | **29** | **98.1%** |
+| **Total** (termasuk `main.go`) | **33** | **97.8%** |
 
-Seluruh package di `docs/` dan `internal/` memiliki coverage 100%. Total 98.1% karena `main.go` (entry point yang membutuhkan database sungguhan) tidak diuji.
+Seluruh package di `docs/` dan `internal/` memiliki coverage 100%. Total 97.8% karena `main.go` (entry point yang membutuhkan database sungguhan) tidak diuji.
 
 Untuk melihat coverage per fungsi:
 

@@ -9,7 +9,10 @@ import (
 )
 
 func main() {
-	cfg := config.LoadConfig()
+	cfg, err := config.LoadConfig()
+	if err != nil {
+		log.Fatalf("konfigurasi tidak valid: %v", err)
+	}
 
 	db, err := database.ConnectDatabase(cfg)
 	if err != nil {

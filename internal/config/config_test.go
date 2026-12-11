@@ -1,8 +1,10 @@
 package config
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -25,7 +27,10 @@ func TestLoadConfig_Defaults(t *testing.T) {
 		_ = os.Unsetenv(k)
 	}
 
-	cfg := LoadConfig("non_existent.env")
+	cfg, err := LoadConfig("non_existent.env")
+	if err != nil {
+		t.Fatalf("development defaults must load: %v", err)
+	}
 
 	assertEqual(t, "development", cfg.AppEnv)
 	assertEqual(t, "8081", cfg.AppPort)
@@ -64,7 +69,10 @@ func TestLoadConfig_CustomEnvAndDotEnvFile(t *testing.T) {
 		_ = os.Unsetenv(k)
 	}
 
-	cfg := LoadConfig(envPath)
+	cfg, err := LoadConfig(envPath)
+	if err != nil {
+		t.Fatalf("valid production config must load: %v", err)
+	}
 
 	assertEqual(t, "production", cfg.AppEnv)
 	assertEqual(t, "9090", cfg.AppPort)
@@ -82,4 +90,98 @@ func TestLoadConfig_CustomEnvAndDotEnvFile(t *testing.T) {
 	assertEqual(t, "http://localhost:8000/v1", cfg.OpenAIEndpoint)
 	assertEqual(t, "sk-test", cfg.OpenAIKey)
 	assertEqual(t, "gpt-4o", cfg.OpenAIModel)
+}
+
+// clearConfigEnv mengosongkan seluruh variabel konfigurasi selama test berjalan.
+func clearConfigEnv(t *testing.T) {
+	t.Helper()
+	for _, k := range []string{
+		"APP_ENV", "APP_PORT", "APP_KEY",
+		"ADMIN_USERNAME", "ADMIN_PASSWORD",
+		"DB_CONNECTION", "DB_HOST", "DB_PORT", "DB_DATABASE", "DB_USERNAME", "DB_PASSWORD", "DB_SSLMODE",
+		"SEARCH_ENGINE_ENDPOINT", "OPENAI_ENDPOINT", "OPENAI_KEY", "OPENAI_MODEL",
+	} {
+		t.Setenv(k, "")
+		_ = os.Unsetenv(k)
+	}
+}
+
+func TestLoadConfig_ProductionRejectsInsecureSecrets(t *testing.T) {
+	const validKey, validPass = "a-long-random-production-secret", "S3cure-Admin-Pass"
+
+	cases := []struct {
+		name      string
+		appEnv    string
+		appKey    string
+		adminPass string
+		wantInErr []string
+	}{
+		{"APP_KEY kosong", "production", "", validPass, []string{"APP_KEY"}},
+		{"APP_KEY hanya spasi", "production", "   ", validPass, []string{"APP_KEY"}},
+		{"APP_KEY default", "production", "default_secret_key", validPass, []string{"APP_KEY"}},
+		{"ADMIN_PASSWORD kosong", "production", validKey, "", []string{"ADMIN_PASSWORD"}},
+		{"ADMIN_PASSWORD default", "production", validKey, "admin", []string{"ADMIN_PASSWORD"}},
+		{"keduanya default, APP_ENV beda kapital & spasi", "  Production ", "", "", []string{"APP_KEY", "ADMIN_PASSWORD"}},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			clearConfigEnv(t)
+			t.Setenv("APP_ENV", tc.appEnv)
+			t.Setenv("APP_KEY", tc.appKey)
+			t.Setenv("ADMIN_PASSWORD", tc.adminPass)
+
+			cfg, err := LoadConfig("non_existent.env")
+			if err == nil {
+				t.Fatalf("expected error, got config %+v", cfg)
+			}
+			if !errors.Is(err, ErrInsecureProductionConfig) {
+				t.Fatalf("expected ErrInsecureProductionConfig, got %v", err)
+			}
+			if cfg != nil {
+				t.Fatal("config must be nil when validation fails")
+			}
+			for _, want := range tc.wantInErr {
+				if !strings.Contains(err.Error(), want) {
+					t.Fatalf("error %q must mention %s", err.Error(), want)
+				}
+			}
+		})
+	}
+}
+
+func TestLoadConfig_ProductionAcceptsExplicitSecrets(t *testing.T) {
+	clearConfigEnv(t)
+	t.Setenv("APP_ENV", "PRODUCTION")
+	t.Setenv("APP_KEY", "a-long-random-production-secret")
+	t.Setenv("ADMIN_PASSWORD", "S3cure-Admin-Pass")
+
+	cfg, err := LoadConfig("non_existent.env")
+	if err != nil {
+		t.Fatalf("expected valid production config, got %v", err)
+	}
+	if !cfg.IsProduction() {
+		t.Fatal("expected IsProduction to be true")
+	}
+	assertEqual(t, "a-long-random-production-secret", cfg.AppKey)
+	assertEqual(t, "S3cure-Admin-Pass", cfg.AdminPassword)
+}
+
+func TestLoadConfig_NonProductionAllowsDefaults(t *testing.T) {
+	for _, env := range []string{"development", "test", "staging"} {
+		t.Run(env, func(t *testing.T) {
+			clearConfigEnv(t)
+			t.Setenv("APP_ENV", env)
+
+			cfg, err := LoadConfig("non_existent.env")
+			if err != nil {
+				t.Fatalf("defaults must be allowed outside production: %v", err)
+			}
+			if cfg.IsProduction() {
+				t.Fatal("expected IsProduction to be false")
+			}
+			assertEqual(t, "default_secret_key", cfg.AppKey)
+			assertEqual(t, "admin", cfg.AdminPassword)
+		})
+	}
 }

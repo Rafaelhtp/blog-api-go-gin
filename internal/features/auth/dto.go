@@ -6,11 +6,12 @@ import (
 	"github.com/Rafaelhtp/blog-api-go-gin/internal/database"
 )
 
+// RegisterRequest sengaja tidak memiliki field Role: registrasi publik selalu
+// menghasilkan akun member. Akun admin hanya dibuat oleh seeder database.
 type RegisterRequest struct {
 	Username string `json:"username" binding:"required"`
 	Email    string `json:"email" binding:"required,email"`
 	Password string `json:"password" binding:"required,min=6"`
-	Role     string `json:"role"`
 }
 
 type LoginRequest struct {
