@@ -3,7 +3,7 @@ package post
 import (
 	"time"
 
-	"app/internal/database"
+	"github.com/Rafaelhtp/blog-api-go-gin/internal/database"
 )
 
 var Categories = []string{"Teknologi", "Pendidikan", "Gaya Hidup", "Bisnis", "Opini", "Umum"}

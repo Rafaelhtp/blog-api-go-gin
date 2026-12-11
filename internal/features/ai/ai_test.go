@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"app/internal/middleware"
+	"github.com/Rafaelhtp/blog-api-go-gin/internal/middleware"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"app/internal/config"
+	"github.com/Rafaelhtp/blog-api-go-gin/internal/config"
 
 	"github.com/glebarez/sqlite"
 	"golang.org/x/crypto/bcrypt"

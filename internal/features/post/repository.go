@@ -1,7 +1,7 @@
 package post
 
 import (
-	"app/internal/database"
+	"github.com/Rafaelhtp/blog-api-go-gin/internal/database"
 
 	"gorm.io/gorm"
 )

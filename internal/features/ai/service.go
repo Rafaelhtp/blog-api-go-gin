@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"app/internal/features/post"
+	"github.com/Rafaelhtp/blog-api-go-gin/internal/features/post"
 )
 
 var (

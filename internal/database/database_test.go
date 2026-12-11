@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"app/internal/config"
+	"github.com/Rafaelhtp/blog-api-go-gin/internal/config"
 
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"

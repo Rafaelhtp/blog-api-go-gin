@@ -3,9 +3,9 @@ package main
 import (
 	"log"
 
-	"app/internal/config"
-	"app/internal/database"
-	"app/internal/server"
+	"github.com/Rafaelhtp/blog-api-go-gin/internal/config"
+	"github.com/Rafaelhtp/blog-api-go-gin/internal/database"
+	"github.com/Rafaelhtp/blog-api-go-gin/internal/server"
 )
 
 func main() {

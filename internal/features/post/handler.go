@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"strconv"
 
-	"app/internal/middleware"
-	"app/internal/response"
+	"github.com/Rafaelhtp/blog-api-go-gin/internal/middleware"
+	"github.com/Rafaelhtp/blog-api-go-gin/internal/response"
 
 	"github.com/gin-gonic/gin"
 )

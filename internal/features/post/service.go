@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"app/internal/database"
+	"github.com/Rafaelhtp/blog-api-go-gin/internal/database"
 )
 
 var (

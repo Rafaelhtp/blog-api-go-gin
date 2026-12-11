@@ -2,6 +2,9 @@
 /server
 /main
 /app
+/blog-api-go-gin
+/bin/
+/dist/
 *.exe
 *.exe~
 *.dll
@@ -14,8 +17,18 @@
 # Test & coverage artifacts
 *.test
 *.out
+*.cover
+*.coverprofile
+*.prof
 coverage.out
 coverage.html
+# Coverage profile yang pernah tersimpan dengan nama tanpa ekstensi
+/post
+
+# CI artifacts (Jenkins)
+.trivy-cache/
+trivy-results.sarif
+latest-app.zip
 
 # IDE & OS
 .vscode/

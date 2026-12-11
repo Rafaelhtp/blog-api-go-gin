@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"app/internal/response"
+	"github.com/Rafaelhtp/blog-api-go-gin/internal/response"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"

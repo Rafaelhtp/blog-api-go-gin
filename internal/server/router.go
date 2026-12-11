@@ -3,13 +3,13 @@ package server
 import (
 	"net/http"
 
-	"app/docs"
-	"app/internal/config"
-	"app/internal/features/ai"
-	"app/internal/features/auth"
-	"app/internal/features/post"
-	"app/internal/middleware"
-	"app/internal/response"
+	"github.com/Rafaelhtp/blog-api-go-gin/docs"
+	"github.com/Rafaelhtp/blog-api-go-gin/internal/config"
+	"github.com/Rafaelhtp/blog-api-go-gin/internal/features/ai"
+	"github.com/Rafaelhtp/blog-api-go-gin/internal/features/auth"
+	"github.com/Rafaelhtp/blog-api-go-gin/internal/features/post"
+	"github.com/Rafaelhtp/blog-api-go-gin/internal/middleware"
+	"github.com/Rafaelhtp/blog-api-go-gin/internal/response"
 
 	"github.com/gin-gonic/gin"
 	swaggerFiles "github.com/swaggo/files"

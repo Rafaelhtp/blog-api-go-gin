@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"app/internal/config"
-	"app/internal/database"
-	"app/internal/middleware"
+	"github.com/Rafaelhtp/blog-api-go-gin/internal/config"
+	"github.com/Rafaelhtp/blog-api-go-gin/internal/database"
+	"github.com/Rafaelhtp/blog-api-go-gin/internal/middleware"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
